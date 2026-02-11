@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pong Game</title>
+    <style>
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            background-color: #000;
+            margin: 0;
+        }
+        canvas {
+            border: 1px solid white;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="pongCanvas" width="800" height="400"></canvas>
+    <script>
+        const canvas = document.getElementById('pongCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Paddle properties
+        const paddleWidth = 10;
+        const paddleHeight = 100;
+        const playerPaddle = { x: 0, y: canvas.height / 2 - paddleHeight / 2, width: paddleWidth, height: paddleHeight, score: 0 };
+        const aiPaddle = { x: canvas.width - paddleWidth, y: canvas.height / 2 - paddleHeight / 2, width: paddleWidth, height: paddleHeight, score: 0 };
+
+        // Ball properties
+        const ballSize = 10;
+        const ball = { x: canvas.width / 2, y: canvas.height / 2, size: ballSize, speed: 4, velocityX: 4, velocityY: 4 };
+
+        function draw() {
+            // Clear the canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            // Draw paddles
+            ctx.fillStyle = 'white';
+            ctx.fillRect(playerPaddle.x, playerPaddle.y, playerPaddle.width, playerPaddle.height);
+            ctx.fillRect(aiPaddle.x, aiPaddle.y, aiPaddle.width, aiPaddle.height);
+            // Draw ball
+            ctx.beginPath();
+            ctx.arc(ball.x, ball.y, ball.size, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.closePath();
+            // Draw score
+            ctx.font = '20px Arial';
+            ctx.fillText(playerPaddle.score, canvas.width / 4, 20);
+            ctx.fillText(aiPaddle.score, 3 * canvas.width / 4, 20);
+        }
+
+        function update() {
+            ball.x += ball.velocityX;
+            ball.y += ball.velocityY;
+            // Check ball collision with top and bottom
+            if (ball.y + ball.size >= canvas.height || ball.y - ball.size <= 0) {
+                ball.velocityY = -ball.velocityY;
+            }
+            // Check ball collision with paddles
+            if (
+                (ball.x - ball.size <= playerPaddle.x + playerPaddle.width &&
+                 ball.y >= playerPaddle.y &&
+                 ball.y <= playerPaddle.y + playerPaddle.height) ||
+                (ball.x + ball.size >= aiPaddle.x &&
+                 ball.y >= aiPaddle.y &&
+                 ball.y <= aiPaddle.y + aiPaddle.height)
+            ) {
+                ball.velocityX = -ball.velocityX;
+            }
+            // Update AI Paddle
+            const aiCenter = aiPaddle.y + aiPaddle.height / 2;
+            if (aiCenter < ball.y) {
+                aiPaddle.y += 4;
+            } else {
+                aiPaddle.y -= 4;
+            }
+            // Score update
+            if (ball.x + ball.size < 0) {
+                aiPaddle.score++; // AI scores
+                resetBall();
+            } else if (ball.x - ball.size > canvas.width) {
+                playerPaddle.score++; // Player scores
+                resetBall();
+            }
+        }
+
+        function resetBall() {
+            ball.x = canvas.width / 2;
+            ball.y = canvas.height / 2;
+            ball.velocityX = 4 * (Math.random() > 0.5 ? 1 : -1);
+            ball.velocityY = 4 * (Math.random() > 0.5 ? 1 : -1);
+        }
+
+        function gameLoop() {
+            draw();
+            update();
+            requestAnimationFrame(gameLoop);
+        }
+
+        canvas.addEventListener('mousemove', (event) => {
+            const mouseY = event.clientY - canvas.getBoundingClientRect().top;
+            playerPaddle.y = mouseY - playerPaddle.height / 2;
+            // Keep paddle within bounds
+            if (playerPaddle.y < 0) playerPaddle.y = 0;
+            if (playerPaddle.y + playerPaddle.height > canvas.height) playerPaddle.y = canvas.height - playerPaddle.height;
+        });
+
+        gameLoop();
+    </script>
+</body>
+</html>
